@@ -71,6 +71,7 @@ cd src-tauri && cargo test
 |--------|------------------|
 | LM Studio | `~/.lmstudio/models` or `~/.cache/lm-studio/models` (see `~/.lmstudio-home-pointer`) |
 | Hugging Face | `~/.cache/huggingface/hub` (or `HF_HUB_CACHE` / `HF_HOME`) |
+| Jan | `~/Library/Application Support/Jan/data` (`llamacpp/models/`, `mlx/models/`) |
 
 Override paths in **Settings** if you relocated caches.
 

@@ -30,7 +30,7 @@ const PATH_FIELDS: {
   {
     id: "jan_data_override",
     label: "Jan data folder",
-    placeholder: "~/Library/Application Support/jan",
+    placeholder: "~/Library/Application Support/Jan/data",
   },
 ];
 
