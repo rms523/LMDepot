@@ -6,10 +6,11 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   publish-tauri:
-    permissions:
-      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -52,12 +53,25 @@ jobs:
         run: npm ci
 
       - uses: tauri-apps/tauri-action@v1
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
           releaseName: LMDepot v__VERSION__
           releaseBody: See the assets below to download LMDepot for your platform.
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: false
+          uploadWorkflowArtifacts: true
           args: ${{ matrix.args }}
+
+      - name: Verify release was created
+        shell: bash
+        run: |
+          if [ -z "${{ steps.tauri.outputs.releaseHtmlUrl }}" ]; then
+            echo "::error::tauri-action did not create a GitHub Release. Check Settings → Actions → Workflow permissions → Read and write."
+            exit 1
+          fi
+          echo "Release URL: ${{ steps.tauri.outputs.releaseHtmlUrl }}"

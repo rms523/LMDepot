@@ -100,7 +100,10 @@ fn hf_cache_adapter_finds_symlinked_snapshot_files() {
     #[cfg(unix)]
     std::os::unix::fs::symlink(&blob, snapshot.join("model.gguf")).unwrap();
     #[cfg(windows)]
-    std::os::windows::fs::symlink_file(&blob, snapshot.join("model.gguf")).unwrap();
+    {
+        // Symlinks on Windows CI often require elevated privileges; hard links are enough here.
+        std::fs::hard_link(&blob, snapshot.join("model.gguf")).unwrap();
+    }
 
     let adapter = HuggingFaceCacheAdapter::new(Some(tmp.path().to_string_lossy().to_string()));
     let found = adapter.scan().unwrap();
