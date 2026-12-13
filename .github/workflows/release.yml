@@ -10,68 +10,87 @@ permissions:
   contents: write
 
 jobs:
-  publish-tauri:
+  build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
-            args: --target aarch64-apple-darwin
-          - platform: macos-latest
-            args: --target x86_64-apple-darwin
-          - platform: ubuntu-22.04
-            args: ""
-          - platform: windows-latest
-            args: ""
-    runs-on: ${{ matrix.platform }}
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: lmdepot-macos-arm64.tar.gz
+            bin: lmdepot
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            asset: lmdepot-macos-x64.tar.gz
+            bin: lmdepot
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: lmdepot-linux-x64.tar.gz
+            bin: lmdepot
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: lmdepot-windows-x64.zip
+            bin: lmdepot.exe
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 22
           cache: npm
+
+      - name: Build frontend
+        run: |
+          npm install
+          npm run build
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.target }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: ./src-tauri -> target
+          workspaces: ./server -> target
 
-      - name: Install frontend dependencies
-        run: npm ci
+      - name: Build release binary
+        working-directory: server
+        run: cargo build --release --target ${{ matrix.target }}
 
-      - uses: tauri-apps/tauri-action@v1
-        id: tauri
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: v__VERSION__
-          releaseName: LMDepot v__VERSION__
-          releaseBody: See the assets below to download LMDepot for your platform.
-          releaseDraft: false
-          prerelease: false
-          uploadUpdaterJson: false
-          uploadUpdaterSignatures: false
-          uploadWorkflowArtifacts: true
-          args: ${{ matrix.args }}
-
-      - name: Verify release was created
+      - name: Package archive (Unix)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
-          if [ -z "${{ steps.tauri.outputs.releaseHtmlUrl }}" ]; then
-            echo "::error::tauri-action did not create a GitHub Release. Check Settings → Actions → Workflow permissions → Read and write."
-            exit 1
-          fi
-          echo "Release URL: ${{ steps.tauri.outputs.releaseHtmlUrl }}"
+          tar -czf ${{ matrix.asset }} -C server/target/${{ matrix.target }}/release ${{ matrix.bin }}
+
+      - name: Package archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "server/target/${{ matrix.target }}/release/${{ matrix.bin }}" -DestinationPath "${{ matrix.asset }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
