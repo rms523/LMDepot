@@ -12,7 +12,8 @@ dist
 dist-ssr
 *.local
 
-# Rust / Tauri
+# Rust
+server/target
 src-tauri/target
 
 # Editor directories and files

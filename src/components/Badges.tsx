@@ -29,6 +29,8 @@ const SOURCE_LABELS: Record<string, string> = {
   omlx: "oMLX",
   ollama: "Ollama",
   jan: "Jan",
+  mlx_serve: "mlx-serve",
+  custom: "Custom",
 };
 
 export function SourceBadge({ source }: { source: string }) {

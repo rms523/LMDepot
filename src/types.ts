@@ -13,6 +13,7 @@ export interface ModelRecord {
   file_count: number;
   scanned_at: string;
   revision?: string | null;
+  machine_id: string;
   files: ModelFileRecord[];
 }
 
@@ -43,12 +44,45 @@ export interface ModelWithBackups {
   file_count: number;
   scanned_at: string;
   revision?: string | null;
+  machine_id: string;
+  machine_name: string;
   files: ModelFileRecord[];
   backups: ModelBackupStatus[];
   /** False when the local model folder no longer exists (e.g. after delete-from-source). */
   source_present: boolean;
   /** True when the local path is a symlink to backup storage (offloaded). */
   is_offloaded: boolean;
+}
+
+export interface MachineRecord {
+  id: string;
+  name: string;
+  endpoint_url: string;
+  auth_token?: string | null;
+  os?: string | null;
+  arch?: string | null;
+  last_seen_at?: string | null;
+  is_online: boolean;
+}
+
+export interface HealthResponse {
+  status: string;
+  version: string;
+  hostname: string;
+  os: string;
+  arch: string;
+}
+
+export interface FsEntry {
+  name: string;
+  path: string;
+  is_dir: boolean;
+}
+
+export interface FsListResponse {
+  current_path: string;
+  parent_path?: string | null;
+  entries: FsEntry[];
 }
 
 export interface DashboardStats {
@@ -63,6 +97,8 @@ export interface DashboardStats {
   omlx_bytes: number;
   ollama_bytes: number;
   jan_bytes: number;
+  mlx_serve_bytes: number;
+  custom_bytes: number;
   offloaded_count: number;
 }
 
@@ -101,6 +137,8 @@ export interface AppSettings {
   omlx_path_override?: string | null;
   ollama_models_override?: string | null;
   jan_data_override?: string | null;
+  mlx_serve_path_override?: string | null;
+  custom_model_dirs: string[];
   verify_hashes: boolean;
   warn_if_app_running: boolean;
 }
@@ -111,6 +149,7 @@ export interface RunningAppsCheck {
   omlx_running: boolean;
   ollama_running: boolean;
   jan_running: boolean;
+  mlx_serve_running: boolean;
 }
 
 export interface ImportFromDriveResult {

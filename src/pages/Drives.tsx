@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
 import {
   addBackupDrive,
   formatDate,
@@ -12,6 +11,7 @@ import {
 } from "../api/client";
 import { ActionButtonWithHint } from "../components/ActionButtonWithHint";
 import { StatusBadge } from "../components/Badges";
+import { FolderPickerModal } from "../components/FolderPickerModal";
 import type { BackupDrive } from "../types";
 
 export function DrivesPage() {
@@ -24,6 +24,7 @@ export function DrivesPage() {
   const [loading, setLoading] = useState(true);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
+  const [showFolderPicker, setShowFolderPicker] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,11 +42,8 @@ export function DrivesPage() {
     load();
   }, [load]);
 
-  const pickFolder = async () => {
-    const selected = await open({ directory: true, multiple: false });
-    if (selected) {
-      setRootPath(typeof selected === "string" ? selected : selected);
-    }
+  const pickFolder = () => {
+    setShowFolderPicker(true);
   };
 
   const handleAdd = async () => {
@@ -259,6 +257,15 @@ export function DrivesPage() {
           </table>
         )}
       </section>
+
+      {showFolderPicker && (
+        <FolderPickerModal
+          title="Select backup drive root folder"
+          initialPath={rootPath || undefined}
+          onSelect={(selected) => setRootPath(selected)}
+          onClose={() => setShowFolderPicker(false)}
+        />
+      )}
     </div>
   );
 }

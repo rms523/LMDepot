@@ -36,14 +36,15 @@ export function ModelDetail({ model, drives, onBack, onModelUpdated }: Props) {
   }, [model]);
 
   const mountedDrives = drives.filter((d) => d.is_mounted);
+  const isRemote = detail.machine_id !== "local";
   const sourcePresent = detail.source_present;
   const isOffloaded = detail.is_offloaded;
   const hasBackupOnDrive =
     !!selectedDrive &&
     detail.backups.some((b) => b.drive_id === selectedDrive && b.status !== "missing");
-  const hasLocalCopy = sourcePresent && !isOffloaded;
-  const canRestore = !isOffloaded && !sourcePresent && hasBackupOnDrive;
-  const canReverseOffload = isOffloaded && hasBackupOnDrive;
+  const hasLocalCopy = !isRemote && sourcePresent && !isOffloaded;
+  const canRestore = !isRemote && !isOffloaded && !sourcePresent && hasBackupOnDrive;
+  const canReverseOffload = !isRemote && isOffloaded && hasBackupOnDrive;
 
   const runAction = async (
     action: () => Promise<string>,
@@ -105,10 +106,19 @@ export function ModelDetail({ model, drives, onBack, onModelUpdated }: Props) {
 
       <div className="detail-header">
         <h2>{detail.display_name}</h2>
+        <span className="badge">{detail.machine_name}</span>
         <SourceBadge source={detail.source} />
         {isOffloaded && <StatusBadge status="offloaded" />}
         {!sourcePresent && !isOffloaded && <StatusBadge status="source_missing" />}
       </div>
+
+      {isRemote && (
+        <div className="notice-banner">
+          This model is hosted on remote machine <strong>{detail.machine_name}</strong> at{" "}
+          <code>{detail.primary_path}</code>. Local drive backup/offload actions apply to local
+          models; open LMDepot on <strong>{detail.machine_name}</strong> to manage its local drives.
+        </div>
+      )}
 
       {isOffloaded && (
         <div className="notice-banner offloaded-banner">
@@ -210,8 +220,14 @@ export function ModelDetail({ model, drives, onBack, onModelUpdated }: Props) {
           </button>
           <ActionButtonWithHint
             label="Offload (move + symlink)"
-            hint="Copies this model to the backup drive, deletes the local files, and leaves a symlink at the original path so your provider app still finds the model."
-            disabled={busy || !selectedDrive || !hasLocalCopy || isOffloaded}
+            hint={
+              detail.source === "ollama"
+                ? "Ollama models share a content-addressed blob store and cannot be offloaded individually. Use Backup + Delete from source instead."
+                : "Copies this model to the backup drive, deletes the local files, and leaves a symlink at the original path so your provider app still finds the model."
+            }
+            disabled={
+              busy || !selectedDrive || !hasLocalCopy || isOffloaded || detail.source === "ollama"
+            }
             onClick={() => runAction(() => startOffload(detail.id, selectedDrive), "Offload")}
           />
           <ActionButtonWithHint

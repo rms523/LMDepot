@@ -238,6 +238,92 @@ button.small {
   background: #3f5f2a;
 }
 
+.badge.source-mlx_serve {
+  background: #2a5f5f;
+}
+
+.badge.source-custom {
+  background: #4f4f5f;
+}
+
+.custom-dirs-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.custom-dir-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--surface2);
+  border-radius: 6px;
+}
+
+.custom-dir-item code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-dir-add {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.custom-dir-add input {
+  flex: 1;
+}
+
+.folder-picker-modal {
+  width: min(560px, 92vw);
+}
+
+.folder-picker-bar {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.folder-picker-bar input {
+  flex: 1;
+}
+
+.folder-picker-list {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  margin-bottom: 1rem;
+}
+
+.folder-picker-row {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.folder-picker-row:hover {
+  background: var(--surface2);
+}
+
+.folder-picker-row:last-child {
+  border-bottom: none;
+}
+
 .badge.status-backed_up {
   background: #1b4332;
   color: var(--success);

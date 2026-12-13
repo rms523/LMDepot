@@ -58,6 +58,12 @@ export function Dashboard() {
         <div className="stat-inline">
           <strong>Jan:</strong> {formatBytes(stats.jan_bytes)}
         </div>
+        <div className="stat-inline">
+          <strong>mlx-serve:</strong> {formatBytes(stats.mlx_serve_bytes)}
+        </div>
+        <div className="stat-inline">
+          <strong>Custom:</strong> {formatBytes(stats.custom_bytes)}
+        </div>
       </div>
     </div>
   );

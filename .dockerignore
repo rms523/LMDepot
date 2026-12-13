@@ -1,0 +1,7 @@
+.git
+node_modules
+dist
+server/target
+*.db
+*.db-shm
+*.db-wal

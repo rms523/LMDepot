@@ -4,6 +4,7 @@ import { startJobProgressListener } from "./jobProgress";
 import { Dashboard } from "./pages/Dashboard";
 import { DrivesPage } from "./pages/Drives";
 import { JobsPage } from "./pages/Jobs";
+import { MachinesPage } from "./pages/Machines";
 import { ModelsPage } from "./pages/Models";
 import { SettingsPage } from "./pages/Settings";
 import "./App.css";
@@ -22,13 +23,14 @@ function App() {
       <aside className="sidebar">
         <div className="brand">
           <h1>LMDepot</h1>
-          <p>LM Studio · Hugging Face</p>
+          <p>Local &amp; LAN AI Models</p>
         </div>
         <nav>
           <NavLink to="/" end>
             Dashboard
           </NavLink>
           <NavLink to="/models">Models</NavLink>
+          <NavLink to="/machines">Machines</NavLink>
           <NavLink to="/drives">Backup Drives</NavLink>
           <NavLink to="/jobs">Jobs</NavLink>
           <NavLink to="/settings">Settings</NavLink>
@@ -38,6 +40,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/models" element={<ModelsPage />} />
+          <Route path="/machines" element={<MachinesPage />} />
           <Route path="/drives" element={<DrivesPage />} />
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

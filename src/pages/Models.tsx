@@ -4,6 +4,7 @@ import {
   importFromBackupDrive,
   listBackupDrives,
   listJobs,
+  listMachines,
   listModels,
   rescanModels,
   startBackupAll,
@@ -13,7 +14,7 @@ import { ActionButtonWithHint } from "../components/ActionButtonWithHint";
 import { SizeBadge, SourceBadge, StatusBadge } from "../components/Badges";
 import { getAllLiveProgress, subscribeJobProgress } from "../jobProgress";
 import { getActiveModelIds, hasRunningModelJobs, jobLabelForModel } from "../modelJobs";
-import type { BackupDrive, JobRecord, ModelWithBackups } from "../types";
+import type { BackupDrive, JobRecord, MachineRecord, ModelWithBackups } from "../types";
 import { ModelDetail } from "./ModelDetail";
 
 function useLiveProgress() {
@@ -27,8 +28,10 @@ function useLiveProgress() {
 export function ModelsPage() {
   const [models, setModels] = useState<ModelWithBackups[]>([]);
   const [drives, setDrives] = useState<BackupDrive[]>([]);
+  const [machines, setMachines] = useState<MachineRecord[]>([]);
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [filter, setFilter] = useState<string>("all");
+  const [machineFilter, setMachineFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [selectedDrive, setSelectedDrive] = useState("");
   const [loading, setLoading] = useState(true);
@@ -51,24 +54,32 @@ export function ModelsPage() {
 
   const refreshModels = useCallback(async () => {
     try {
-      const m = await listModels(filter === "all" ? undefined : filter);
+      const m = await listModels(
+        filter === "all" ? undefined : filter,
+        machineFilter === "all" ? undefined : machineFilter
+      );
       setModels(m);
     } catch (e) {
       setError(String(e));
     }
-  }, [filter]);
+  }, [filter, machineFilter]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [m, d, j] = await Promise.all([
-        listModels(filter === "all" ? undefined : filter),
+      const [m, d, j, mach] = await Promise.all([
+        listModels(
+          filter === "all" ? undefined : filter,
+          machineFilter === "all" ? undefined : machineFilter
+        ),
         listBackupDrives(),
         listJobs(50),
+        listMachines(),
       ]);
       setModels(m);
       setDrives(d);
       setJobs(j);
+      setMachines(mach);
       const defaultDrive =
         d.find((drive) => drive.is_default && drive.is_mounted) ??
         d.find((drive) => drive.is_mounted);
@@ -82,7 +93,7 @@ export function ModelsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, machineFilter]);
 
   useEffect(() => {
     load();
@@ -231,7 +242,24 @@ export function ModelsPage() {
             <option value="omlx">oMLX</option>
             <option value="ollama">Ollama</option>
             <option value="jan">Jan</option>
+            <option value="mlx_serve">mlx-serve</option>
+            <option value="custom">Custom folders</option>
           </select>
+          {machines.length > 0 && (
+            <select
+              value={machineFilter}
+              onChange={(e) => setMachineFilter(e.target.value)}
+              title="Filter by machine"
+            >
+              <option value="all">All machines</option>
+              <option value="local">Local</option>
+              {machines.map((mach) => (
+                <option key={mach.id} value={mach.id}>
+                  {mach.name}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             value={selectedDrive}
             onChange={(e) => setSelectedDrive(e.target.value)}
@@ -273,8 +301,8 @@ export function ModelsPage() {
             onClick={handleImportFromBackups}
           />
           <ActionButtonWithHint
-            label={scanning ? "Scanning..." : "Rescan local"}
-            hint="Scans local provider folders only (LM Studio, Hugging Face, oMLX, Ollama, Jan) and refreshes the model list."
+            label={scanning ? "Scanning..." : "Rescan"}
+            hint="Scans local provider folders and all connected remote machines, then refreshes the model list."
             disabled={scanning}
             onClick={handleRescan}
           />
@@ -302,6 +330,7 @@ export function ModelsPage() {
           <thead>
             <tr>
               <th>Name</th>
+              {machines.length > 0 && <th>Machine</th>}
               <th>Source</th>
               <th>Size</th>
               <th>Files</th>
@@ -317,6 +346,11 @@ export function ModelsPage() {
               return (
                 <tr key={m.id} onClick={() => setSelected(m)} className="clickable">
                   <td className="name-cell">{m.display_name}</td>
+                  {machines.length > 0 && (
+                    <td>
+                      <span className="badge">{m.machine_name}</span>
+                    </td>
+                  )}
                   <td>
                     <SourceBadge source={m.source} />
                   </td>

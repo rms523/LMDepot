@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { onJobProgress } from "./api/client";
 import type { JobProgressEvent } from "./types";
 
 /** Mutable store — updated in place on each event. */
@@ -32,22 +32,25 @@ function notify() {
 
 let listenerStarted = false;
 
-/** Call once at app startup to receive job-progress events globally. */
+/** Call once at app startup to receive job-progress SSE events globally. */
 export function startJobProgressListener(): Promise<() => void> {
   if (listenerStarted) {
     return Promise.resolve(() => {});
   }
   listenerStarted = true;
 
-  return listen<JobProgressEvent>("job-progress", (event) => {
-    live[event.payload.job_id] = event.payload;
-    if (["completed", "failed", "cancelled"].includes(event.payload.status)) {
-      // Drop terminal jobs from the live overlay after a short delay so the
-      // final state is visible once, then the DB row becomes the source of truth.
-      const jobId = event.payload.job_id;
+  const stop = onJobProgress((payload) => {
+    live[payload.job_id] = payload;
+    if (["completed", "failed", "cancelled"].includes(payload.status)) {
+      const jobId = payload.job_id;
       window.setTimeout(() => clearLiveProgress(jobId), 1500);
     }
     notify();
+  });
+
+  return Promise.resolve(() => {
+    listenerStarted = false;
+    stop();
   });
 }
 
